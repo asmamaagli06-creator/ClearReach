@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>ClearReach – accessibilité des contenus marketing</title>
+<meta name="claude:search" content="ClearReach est un prototype d’outil d’accessibilité pour community managers. On y dépose un visuel, une légende et des hashtags avant publication ; il mesure le contraste WCAG, corrige les hashtags en CamelCase, signale les phrases ambiguës et aide à rédiger un texte alternatif. Interface claire à fort contraste, proche d’un vérificateur d’accessibilité.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f8fc;--surface:#fff;--ink:#0f1b2d;--muted:#46546a;--line:#c5d0e0;--accent:#1546c4;--accent-ink:#fff;
+--bad:#a8200f;--badbg:#fdeceb;--warn:#7a4500;--warnbg:#fff3de;--ok:#0f6a3a;--okbg:#e6f6ec;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--surface:#121c30;--ink:#eef3fb;--muted:#a9b6cb;--line:#33425e;--accent:#8fb2ff;--accent-ink:#0b1220;
+--bad:#ffb4a8;--badbg:#3a1511;--warn:#ffcf8a;--warnbg:#33230a;--ok:#8fe0b0;--okbg:#0e2a1c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1220;--surface:#121c30;--ink:#eef3fb;--muted:#a9b6cb;--line:#33425e;--accent:#8fb2ff;--accent-ink:#0b1220;--bad:#ffb4a8;--badbg:#3a1511;--warn:#ffcf8a;--warnbg:#33230a;--ok:#8fe0b0;--okbg:#0e2a1c;color-scheme:dark}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.6 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header{max-width:72rem;margin:0 auto;padding:2rem 1.25rem 1rem}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 .4rem}
+header p{margin:0;max-width:60ch;color:var(--muted)}
+main{max-width:72rem;margin:0 auto;padding:1rem 1.25rem 3rem;display:grid;gap:1.5rem;grid-template-columns:minmax(0,1fr)}
+@media(min-width:60rem){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1.25rem}
+h2{font-size:1.25rem;margin:0 0 .75rem}
+label,legend{display:block;font-weight:700;margin:1rem 0 .3rem}
+fieldset{border:0;padding:0;margin:0}
+.hint{font-size:.95rem;color:var(--muted);margin:.2rem 0 0}
+input[type=text],textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:6px;padding:.55rem .7rem}
+textarea{min-height:6.5rem;resize:vertical}
+.row{display:flex;gap:1rem;flex-wrap:wrap}.row>div{flex:1 1 9rem}
+.colors input[type=color]{width:100%;height:2.8rem;border:2px solid var(--line);border-radius:6px;background:var(--bg);padding:2px}
+.check{display:flex;gap:.6rem;align-items:center;font-weight:400;margin:.8rem 0 0}
+.check input{width:1.2rem;height:1.2rem}
+canvas{max-width:100%;border:2px solid var(--line);border-radius:6px;cursor:crosshair;margin-top:.5rem;display:none}
+.pick{display:none;gap:1rem;flex-wrap:wrap;margin-top:.5rem}
+.pick label{margin:0;font-weight:400;display:flex;gap:.4rem;align-items:center}
+button{font:700 1rem "Atkinson Hyperlegible",system-ui,sans-serif;border-radius:6px;padding:.7rem 1.1rem;cursor:pointer;border:2px solid var(--accent)}
+.primary{background:var(--accent);color:var(--accent-ink);margin-top:1.25rem}
+.ghost{background:transparent;color:var(--accent)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.steps{display:flex;gap:.5rem;flex-wrap:wrap;margin:0 0 1rem;padding:0;list-style:none}
+.steps li{border:2px solid var(--line);border-radius:999px;padding:.2rem .8rem;font-size:.95rem;color:var(--muted)}
+.steps li.done{border-color:var(--ok);color:var(--ok);font-weight:700}
+.empty{color:var(--muted);margin:0}
+.item{border-left:6px solid var(--line);border-radius:6px;padding:.7rem .9rem;margin:.7rem 0;background:var(--bg)}
+.item h3{font-size:1.05rem;margin:0 0 .2rem}
+.item p{margin:.2rem 0}
+.item.bad{border-color:var(--bad);background:var(--badbg)}.item.warn{border-color:var(--warn);background:var(--warnbg)}.item.ok{border-color:var(--ok);background:var(--okbg)}
+.tag{font-weight:700;font-size:.9rem}
+.bad .tag{color:var(--bad)}.warn .tag{color:var(--warn)}.ok .tag{color:var(--ok)}
+.preview{border-radius:8px;padding:1rem;font-weight:700;font-size:1.15rem;border:1px solid var(--line);margin:.4rem 0}
+.out{white-space:pre-wrap;background:var(--bg);border:2px solid var(--line);border-radius:6px;padding:.8rem;margin:.4rem 0}
+.sum{font-weight:700;margin:.5rem 0 0}
+footer{max-width:72rem;margin:0 auto;padding:0 1.25rem 2rem;color:var(--muted);font-size:.95rem}
+@media (prefers-reduced-motion:no-preference){.item{transition:background .2s}}
+header{border-bottom:1px solid var(--line)}
+.mark{display:inline-grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:8px;background:var(--accent);color:var(--accent-ink);margin-right:.6rem;font-size:1.4rem;vertical-align:middle}
+.mic{margin:.2rem 0 .5rem;padding:.4rem .9rem;font-size:.95rem}
+.score{display:flex;gap:1.1rem;align-items:center;margin:0 0 1.2rem;padding-bottom:1rem;border-bottom:1px solid var(--line)}
+.ring{flex:none;width:5.5rem;height:5.5rem;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0)}
+.ring span{width:4.3rem;height:4.3rem;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-weight:700;font-size:1.5rem}
+h3{margin:1.2rem 0 .3rem;font-size:1.1rem}
+</style>
+</head>
+<body>
+<header>
+<h1><span class="mark" aria-hidden="true">C</span>ClearReach</h1>
+<p>L’audit d’accessibilité qui se fait avant la publication, à l’écrit comme à la voix : contraste WCAG, hashtags lisibles, texte alternatif, et écoute du contenu tel qu’un lecteur d’écran le prononce.</p>
+</header>
+<main>
+<section aria-labelledby="t-in">
+<h2 id="t-in">1. Votre contenu</h2>
+
+<label for="file">Visuel (facultatif)</label>
+<input type="file" id="file" accept="image/*">
+<p class="hint">Le visuel reste dans votre navigateur. Cliquez sur l’image pour prélever les couleurs.</p>
+<div class="pick" id="pick" role="radiogroup" aria-label="Couleur à prélever">
+<label><input type="radio" name="mode" value="fg" checked> Prélever la couleur du texte</label>
+<label><input type="radio" name="mode" value="bg"> Prélever la couleur du fond</label>
+</div>
+<canvas id="cv" aria-label="Aperçu du visuel, cliquez pour prélever une couleur"></canvas>
+
+<div class="row colors">
+<div><label for="fg">Couleur du texte</label><input type="color" id="fg" value="#ffffff"></div>
+<div><label for="bg">Couleur du fond</label><input type="color" id="bg" value="#e8d9c0"></div>
+</div>
+<label class="check" for="large"><input type="checkbox" id="large"> Le texte du visuel est grand (24 px ou plus, ou 19 px en gras)</label>
+
+<label for="vl">Langue de la voix</label>
+<select id="vl"><option value="fr-FR">Français</option><option value="ar-SA" lang="ar">العربية</option><option value="en-US">English</option></select>
+<p class="hint" id="vmsg" role="status">La dictée et la lecture vocale utilisent cette langue. Dites « hashtag » suivi du mot pour créer un hashtag.</p>
+<label for="cap">Légende et hashtags</label>
+<button class="ghost mic" type="button" data-t="cap">Dicter</button>
+<textarea id="cap">Découvrez notre nouveau sac en cuir ! CLIQUEZ ICI pour le voir en boutique. #nouveautesac #modetunisienne #cuirfaitmain</textarea>
+
+<label for="alt">Que montre le visuel ? (texte alternatif)</label>
+<button class="ghost mic" type="button" data-t="alt">Dicter</button>
+<input type="text" id="alt" placeholder="Ex. : Sac en cuir marron posé sur une table en bois">
+<p class="hint">Décrivez ce qui est utile pour comprendre le message. Vous restez l’auteur de cette description.</p>
+
+<label class="check" for="vid"><input type="checkbox" id="vid"> Le contenu comprend une vidéo courte</label>
+
+<button class="primary" id="go" type="button">Analyser avant publication</button>
+</section>
+
+<section aria-labelledby="t-out" aria-live="polite">
+<h2 id="t-out">2. Rapport d’accessibilité</h2>
+<ol class="steps" aria-label="Étapes de l’analyse">
+<li id="s1">Analyste</li><li id="s2">Rédacteur</li><li id="s3">Contrôleur</li><li id="s4">Validation humaine</li>
+</ol>
+<div id="report"><p class="empty">Lancez l’analyse pour obtenir le rapport, les corrections proposées et le contenu corrigé.</p></div>
+</section>
+</main>
+<footer>Prototype pédagogique : les règles s’appuient sur les critères WCAG 2.1 (contraste 4,5:1 ou 3:1 pour un grand texte). Un outil automatique ne remplace pas un test avec des personnes concernées et ne garantit aucune conformité totale.</footer>
+
+<script>
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
+
+/* ---------- Couleurs et contraste (calcul exact WCAG) ---------- */
+function rgb(h){ return [1,3,5].map(function(i){ return parseInt(h.substr(i,2),16); }); }
+function hex(a){ return "#"+a.map(function(v){ return Math.round(v).toString(16).padStart(2,"0"); }).join(""); }
+function lum(h){ var c=rgb(h).map(function(v){ v/=255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4); }); return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]; }
+function ratio(a,b){ var x=lum(a), y=lum(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); }
+function fixColor(fg,bg,target){
+  var best=null;
+  [[0,0,0],[255,255,255]].forEach(function(t){
+    var f=rgb(fg);
+    for(var k=0;k<=1.0001;k+=0.02){
+      var c=hex(f.map(function(v,i){ return v+(t[i]-v)*k; }));
+      if(ratio(c,bg)>=target){ if(!best||k<best.k) best={k:k,c:c}; break; }
+    }
+  });
+  return best ? best.c : null;
+}
+
+/* ---------- Hashtags : segmentation en CamelCase ---------- */
+var DICO = "nouveau nouveaute nouveautes sac sacs cuir fait faite main mode tunisie tunisien tunisienne tunisiens soldes promo promotion collection ete hiver printemps automne boutique artisanat artisan bijoux bijou cadeau cadeaux idee idees offre offres vente ventes femme femmes homme hommes enfant enfants beaute maison deco cuisine voyage tendance tendances style look lookdujour jour du de la le les des en et pour avec made in fashion new sale summer winter love home shop shopping handmade leather bag bags".split(" ");
+function camel(tag){
+  var w=tag.slice(1).toLowerCase(), memo={};
+  function seg(i){
+    if(i===w.length) return [];
+    if(memo[i]!==undefined) return memo[i];
+    var best=null;
+    for(var j=w.length;j>i;j--){
+      if(DICO.indexOf(w.slice(i,j))>-1){
+        var r=seg(j);
+        if(r){ var c=[w.slice(i,j)].concat(r); if(!best||c.length<best.length) best=c; }
+      }
+    }
+    return memo[i]=best;
+  }
+  var parts=seg(0);
+  if(!parts) return null;
+  return "#"+parts.map(function(p){ return p.charAt(0).toUpperCase()+p.slice(1); }).join("");
+}
+
+/* ---------- Contrôles du texte ---------- */
+var VAGUE = [/cliquez ici/i, /\bici\b/i, /\bça\b/i, /\bceci\b/i, /\bcela\b/i, /en savoir plus/i];
+function emojiCount(s){ return (s.match(/[\u2190-\u2BFF\uD83C-\uDBFF][\uDC00-\uDFFF\uFE0F]?/g)||[]).length; }
+function splitCaption(t){
+  var tags=t.match(/#[\p{L}\p{N}_]+/gu)||[];
+  var body=t.replace(/#[\p{L}\p{N}_]+/gu,"").replace(/\s{2,}/g," ").trim();
+  return {tags:tags, body:body};
+}
+function checkText(text){
+  var p=splitCaption(text), out=[], fixedTags=[];
+  p.tags.forEach(function(t){
+    var hasCap=/[A-ZÀ-Ý]/.test(t.slice(1));
+    if(!hasCap && t.length>8){
+      var f=camel(t);
+      out.push({lvl:"bad",key:"tag",title:"Hashtag difficile à lire : "+t,
+        why:"Sans majuscules, un lecteur d’écran lit un seul mot illisible et les personnes dyslexiques ont du mal à repérer les mots.",
+        fix:f ? "Remplacer par "+f : "Écrire chaque mot avec une majuscule (CamelCase). Je n’ai pas pu découper ce hashtag seul."});
+      fixedTags.push(f||t);
+    } else fixedTags.push(t);
+  });
+  if(p.tags.length>5) out.push({lvl:"warn",key:"tags",title:p.tags.length+" hashtags",why:"Trop de hashtags alourdit la lecture, surtout avec un lecteur d’écran.",fix:"Garder les 3 à 5 plus utiles et les placer à la fin."});
+  var caps=p.body.match(/\b[A-ZÀ-Ý]{4,}\b/g)||[];
+  if(caps.length) out.push({lvl:"bad",key:"caps",title:"Mots en majuscules : "+caps.join(", "),why:"Les majuscules continues sont plus lentes à lire et certains lecteurs d’écran les épellent lettre par lettre.",fix:"Écrire en minuscules, avec une majuscule initiale."});
+  VAGUE.forEach(function(r){ var m=p.body.match(r); if(m) out.push({lvl:"warn",key:"vague",title:"Formulation ambiguë : « "+m[0]+" »",why:"Un lien ou une consigne qui ne dit pas où ni quoi n’est pas compréhensible hors contexte.",fix:"Nommer l’action : « Voir le sac en boutique » ou « Découvrir la collection »."}); });
+  var long=p.body.split(/(?<=[.!?])\s+/).filter(function(s){ return s.split(/\s+/).length>20; });
+  if(long.length) out.push({lvl:"warn",key:"long",title:long.length+" phrase(s) de plus de 20 mots",why:"Les phrases longues alourdissent la charge cognitive.",fix:"Couper en phrases de 15 mots environ, une idée par phrase."});
+  if(emojiCount(p.body)>3) out.push({lvl:"warn",key:"emoji",title:"Plus de 3 émojis dans le texte",why:"Un lecteur d’écran annonce chaque émoji par son nom, ce qui hache la phrase.",fix:"En garder 1 à 3, placés en fin de phrase."});
+  var body=p.body.replace(/\b[A-ZÀ-Ý]{4,}\b/g,function(w){ return w.charAt(0)+w.slice(1).toLowerCase(); });
+  return {issues:out, tags:fixedTags, body:body};
+}
+
+/* ---------- Visuel : prélèvement de couleurs ---------- */
+var cv=$("cv"), ctx=cv.getContext("2d");
+$("file").addEventListener("change",function(e){
+  var f=e.target.files[0]; if(!f) return;
+  var img=new Image(), url=URL.createObjectURL(f);
+  img.onload=function(){
+    var w=Math.min(520,img.width), h=img.height*(w/img.width);
+    cv.width=w; cv.height=h; ctx.drawImage(img,0,0,w,h);
+    cv.style.display="block"; $("pick").style.display="flex"; URL.revokeObjectURL(url);
+  };
+  img.src=url;
+});
+cv.addEventListener("click",function(e){
+  var r=cv.getBoundingClientRect(), x=(e.clientX-r.left)*cv.width/r.width, y=(e.clientY-r.top)*cv.height/r.height;
+  var d=ctx.getImageData(Math.floor(x),Math.floor(y),1,1).data, c=hex([d[0],d[1],d[2]]);
+  var mode=document.querySelector("input[name=mode]:checked").value;
+  $(mode).value=c;
+  if(mode==="fg") document.querySelector("input[name=mode][value=bg]").checked=true;
+});
+
+/* ---------- Voix : dictée et simulation de lecteur d’écran ---------- */
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition, rec=null;
+function say(m){ $("vmsg").textContent=m; }
+function dictate(id,btn){
+  if(!SR){ say("La dictée n’est pas disponible dans ce navigateur. Saisissez le texte au clavier."); return; }
+  if(rec){ rec.stop(); return; }
+  rec=new SR(); rec.lang=$("vl").value; rec.interimResults=false;
+  btn.textContent="Arrêter la dictée";
+  rec.onresult=function(e){ var s=e.results[0][0].transcript.replace(/hashtag\s+([\p{L}\p{N}]+)/giu,"#$1"); var el=$(id); el.value=(el.value?el.value+" ":"")+s; };
+  rec.onerror=function(e){ say(e.error==="not-allowed"?"Micro refusé : autorisez-le dans le navigateur.":"Dictée interrompue ("+e.error+")."); };
+  rec.onend=function(){ rec=null; btn.textContent="Dicter"; };
+  try{ rec.start(); }catch(x){ rec=null; btn.textContent="Dicter"; }
+}
+function speak(t){
+  if(!window.speechSynthesis){ say("La lecture vocale n’est pas disponible dans ce navigateur."); return; }
+  speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(t); u.lang=$("vl").value; speechSynthesis.speak(u);
+}
+function asRaw(t){ return t.replace(/#([\p{L}\p{N}_]+)/gu,"hashtag $1"); }
+function asReader(t){ return t.replace(/#([\p{L}\p{N}_]+)/gu,function(m,w){ return "hashtag "+w.replace(/([a-zà-ÿ])([A-ZÀ-Ý])/g,"$1 $2"); }); }
+Array.prototype.forEach.call(document.querySelectorAll(".mic"),function(b){ b.addEventListener("click",function(){ dictate(b.getAttribute("data-t"),b); }); });
+
+/* ---------- Pipeline : analyste, rédacteur, contrôleur ---------- */
+function card(i){ return '<div class="item '+i.lvl+'"><p class="tag">'+({bad:"À corriger",warn:"À vérifier",ok:"Conforme"})[i.lvl]+'</p><h3>'+esc(i.title)+'</h3>'+(i.why?'<p>'+esc(i.why)+'</p>':'')+(i.fix?'<p><strong>Correction :</strong> '+esc(i.fix)+'</p>':'')+'</div>'; }
+function mark(n){ for(var i=1;i<=4;i++) $("s"+i).className = i<=n ? "done" : ""; }
+
+$("go").addEventListener("click",function(){
+  mark(0);
+  var fg=$("fg").value, bg=$("bg").value, large=$("large").checked, target=large?3:4.5;
+  var alt=$("alt").value.trim(), text=$("cap").value;
+  var items=[], html="", fixedFg=null;
+
+  /* 1. Analyste */
+  var r=ratio(fg,bg), rs=r.toFixed(2).replace(".",",");
+  if(r<target){
+    fixedFg=fixColor(fg,bg,target);
+    items.push({lvl:"bad",title:"Contraste insuffisant : "+rs+":1",why:"Le critère WCAG AA demande au moins "+String(target).replace(".",",")+":1 pour ce type de texte.",
+      fix:fixedFg ? "Utiliser le texte "+fixedFg+" sur ce fond ("+ratio(fixedFg,bg).toFixed(2).replace(".",",")+":1)." : "Changer aussi la couleur du fond."});
+  } else {
+    items.push({lvl:"ok",title:"Contraste suffisant : "+rs+":1",why:r>=7?"Le niveau AAA (7:1) est atteint.":"Le niveau AA est atteint."});
+  }
+  var t=checkText(text);
+  items=items.concat(t.issues);
+  if(!alt) items.push({lvl:"bad",title:"Texte alternatif manquant",why:"Sans description, une personne qui ne voit pas l’image perd l’information.",fix:"Décrire en une phrase ce que montre le visuel et ce qui compte pour le message."});
+  else {
+    if(/^(image|photo|illustration)\s+(de|d’|d')/i.test(alt)) items.push({lvl:"warn",title:"Description qui commence par « image de »",why:"Le lecteur d’écran annonce déjà qu’il s’agit d’une image.",fix:"Commencer directement par le contenu."});
+    if(alt.length>125) items.push({lvl:"warn",title:"Description longue ("+alt.length+" caractères)",why:"Au-delà d’environ 125 caractères, certains outils la coupent.",fix:"Garder l’essentiel ; mettre le détail dans la légende."});
+    if(alt.length<15) items.push({lvl:"warn",title:"Description très courte",why:"Elle risque d’être trop vague pour être utile.",fix:"Ajouter la matière, la couleur ou le contexte."});
+    if(alt.length>=15&&alt.length<=125&&!/^(image|photo|illustration)\s+(de|d’|d')/i.test(alt)) items.push({lvl:"ok",title:"Texte alternatif présent et de bonne longueur"});
+  }
+  if($("vid").checked) items.push({lvl:"warn",title:"Vidéo : points à vérifier à la main",why:"Cet outil n’analyse pas encore les vidéos.",fix:"Ajouter des sous-titres, fournir la transcription, éviter les flashs plus de 3 fois par seconde et ne pas dire l’information uniquement à l’oral."});
+  var nBad=items.filter(function(i){ return i.lvl==="bad"; }).length, nWarn=items.filter(function(i){ return i.lvl==="warn"; }).length;
+  mark(1);
+  html+='<p class="sum">'+nBad+' point(s) à corriger, '+nWarn+' à vérifier.</p>'+items.map(card).join("");
+
+  /* 2. Rédacteur */
+  var finalFg=fixedFg||fg;
+  var corrected=(t.body+(t.tags.length?"\n\n"+t.tags.join(" "):"")).trim();
+  mark(2);
+  html+='<h3>Contenu corrigé</h3><div class="preview" style="color:'+finalFg+';background:'+bg+'">Aperçu du texte du visuel</div>';
+  html+='<div class="out" id="corr">'+esc(corrected)+'</div>';
+  if(alt) html+='<p><strong>Texte alternatif :</strong> '+esc(alt)+'</p>';
+
+  /* 3. Contrôleur : revérifie le résultat du rédacteur */
+  var again=checkText(corrected), left=again.issues.filter(function(i){ return i.lvl==="bad"; }).length;
+  var okContrast=ratio(finalFg,bg)>=target;
+  mark(3);
+  var ctl=(okContrast&&left===0&&alt) ? {lvl:"ok",title:"Contrôle réussi",why:"Contraste, hashtags et description passent les contrôles automatiques."}
+      : {lvl:"warn",title:"Contrôle partiel",why:"Il reste des éléments à traiter par une personne : "+(!okContrast?"contraste, ":"")+(left?left+" point(s) de texte, ":"")+(!alt?"texte alternatif, ":"")+"formulations signalées."};
+  html+=card(ctl);
+
+  /* 4. Validation humaine */
+  html+='<h3>Validation humaine</h3><label class="check" for="okh"><input type="checkbox" id="okh"> J’ai relu le texte alternatif et les corrections</label>'+
+        '<button class="ghost" id="copy" type="button" disabled style="margin-top:.8rem">Copier le contenu corrigé</button><p class="hint" id="msg" role="status"></p>';
+  var score=Math.max(0,100-nBad*18-nWarn*6), sc=score>=80?["var(--ok)","Bon niveau"]:score>=50?["var(--warn)","À améliorer"]:["var(--bad)","Insuffisant"];
+  var head='<div class="score"><div class="ring" style="--c:'+sc[0]+';--p:'+score+'"><span>'+score+'</span></div><div><strong>'+sc[1]+'</strong><br><span class="hint">Score indicatif sur 100, calculé à partir des points relevés.</span></div></div>';
+  var lis='<h3>Écouter le contenu</h3><p class="hint">Simulation approximative d’un lecteur d’écran : comparez la version d’origine et la version corrigée.</p><div class="row"><div><button class="ghost" id="l1" type="button">Version d’origine</button></div><div><button class="ghost" id="l2" type="button">Version corrigée</button></div><div><button class="ghost" id="l3" type="button">Lire le rapport</button></div></div>';
+  $("report").innerHTML=head+html+lis;
+  $("l1").addEventListener("click",function(){ speak(asRaw(text)+(alt?". Texte alternatif : "+alt:"")); });
+  $("l2").addEventListener("click",function(){ speak(asReader(corrected)+(alt?". Texte alternatif : "+alt:"")); });
+  $("l3").addEventListener("click",function(){ speak("Score "+score+" sur 100. "+nBad+" point à corriger, "+nWarn+" à vérifier. "+items.map(function(i){ return i.title; }).join(". ")); });
+  $("okh").addEventListener("change",function(e){ $("copy").disabled=!e.target.checked; mark(e.target.checked?4:3); });
+  $("copy").addEventListener("click",function(){
+    var full=corrected+(alt?"\n\nTexte alternatif : "+alt:"");
+    function done(ok){ $("msg").textContent = ok ? "Contenu copié." : "Copie impossible ici : sélectionnez le texte corrigé à la main."; }
+    try{ navigator.clipboard.writeText(full).then(function(){ done(true); },function(){ done(false); }); }catch(e){ done(false); }
+  });
+});
+</script>
+</body>
+</html>
